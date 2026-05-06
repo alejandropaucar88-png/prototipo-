@@ -1,0 +1,551 @@
+= """
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Sistema de Biblioteca</title>
+
+  <style>
+
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #111827, #1e3a8a, #0ea5e9, #22c55e);
+      margin: 0;
+      padding: 30px;
+    }
+
+    .container {
+      border: 3px solid rgba(255,255,255,0.35);
+      backdrop-filter: blur(8px);
+      max-width: 1100px;
+      margin: auto;
+      background: rgba(255,255,255,0.97);
+      padding: 25px;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    }
+
+    h1, h2 {
+      text-align: center;
+    }
+
+    .logo {
+      text-align:center;
+      font-size:78px;
+      margin-bottom:10px;
+    }
+
+    .subtitulo{
+      text-align:center;
+      color:#1e3a8a;
+      margin-bottom:18px;
+      font-weight:bold;
+      font-size:20px;
+    }
+
+    input, button, select {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      margin: 5px;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight:bold;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      background:white;
+    }
+
+    th, td {
+      padding: 12px;
+      text-align: center;
+      border-bottom: 1px solid #ddd;
+    }
+
+    th {
+      background: #2563eb;
+      color: white;
+    }
+
+    .estado-disponible {
+      background: #dcfce7;
+      color: #166534;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: bold;
+    }
+
+    .estado-prestado {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: bold;
+    }
+
+    .estado-libro {
+      width: 100%;
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+    }
+
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="logo">📚</div>
+
+  <h1>Unidad Educativa José María Velaz</h1>
+
+  <div class="subtitulo">
+    Sistema de Biblioteca Escolar
+  </div>
+
+  <h2>📂 Categorías</h2>
+
+  <select id="filtroCategoria" onchange="renderizar()">
+
+    <option value="">Todas las categorías</option>
+    <option>Novela</option>
+    <option>Ciencia Ficción</option>
+    <option>Historia</option>
+    <option>Infantil</option>
+    <option>Educación</option>
+    <option>Fantasía</option>
+    <option>Terror</option>
+    <option>Romance</option>
+    <option>Poesía</option>
+    <option>Programación</option>
+
+  </select>
+
+  <input
+    type="text"
+    id="buscar"
+    placeholder="Buscar libro..."
+    onkeyup="renderizar()"
+  >
+
+  <input
+    type="text"
+    id="nuevoTitulo"
+    placeholder="Título del libro"
+  >
+
+  <input
+    type="text"
+    id="nuevoAutor"
+    placeholder="Autor"
+  >
+
+  <select id="nuevaCategoria">
+
+    <option value="Novela">Novela</option>
+    <option value="Ciencia Ficción">Ciencia Ficción</option>
+    <option value="Historia">Historia</option>
+    <option value="Infantil">Infantil</option>
+    <option value="Educación">Educación</option>
+    <option value="Fantasía">Fantasía</option>
+    <option value="Terror">Terror</option>
+    <option value="Romance">Romance</option>
+    <option value="Poesía">Poesía</option>
+    <option value="Programación">Programación</option>
+
+  </select>
+
+  <button onclick="agregarLibro()">
+    Agregar Libro
+  </button>
+
+  <table>
+
+    <thead>
+
+      <tr>
+        <th>Libro</th>
+        <th>Autor</th>
+        <th>Categoría</th>
+        <th>Estado</th>
+        <th>Condición</th>
+        <th>Quién lo tiene</th>
+        <th>Curso</th>
+        <th>Acción</th>
+        <th>Borrar</th>
+      </tr>
+
+    </thead>
+
+    <tbody id="tablaLibros"></tbody>
+
+  </table>
+
+  <h2>📋 Historial</h2>
+
+  <button onclick="borrarHistorial()">
+    Borrar Historial
+  </button>
+
+  <table>
+
+    <thead>
+
+      <tr>
+        <th>Libro</th>
+        <th>Persona</th>
+        <th>Curso</th>
+        <th>Estado</th>
+        <th>Fecha</th>
+      </tr>
+
+    </thead>
+
+    <tbody id="tablaHistorial"></tbody>
+
+  </table>
+
+</div>
+
+<script>
+
+let libros = JSON.parse(localStorage.getItem('libros')) || [];
+
+let historial =
+JSON.parse(localStorage.getItem('historial')) || [];
+
+function guardarDatos(){
+
+  localStorage.setItem(
+    'libros',
+    JSON.stringify(libros)
+  );
+
+  localStorage.setItem(
+    'historial',
+    JSON.stringify(historial)
+  );
+}
+
+function cambiarCondicion(i, valor){
+
+  libros[i].condicion = valor;
+
+  guardarDatos();
+
+  renderizar();
+}
+
+function renderizar(){
+
+  let texto =
+  document.getElementById('buscar')
+  .value
+  .toLowerCase();
+
+  let categoriaFiltro =
+  document.getElementById('filtroCategoria')
+  .value;
+
+  let html = '';
+
+  libros.forEach((libro, i) => {
+
+    if(
+
+      (
+        libro.titulo.toLowerCase().includes(texto)
+        ||
+        libro.autor.toLowerCase().includes(texto)
+      )
+
+      &&
+
+      (
+        categoriaFiltro === ''
+        ||
+        libro.categoria === categoriaFiltro
+      )
+
+    ){
+
+      html += `
+
+      <tr>
+
+        <td>${libro.titulo}</td>
+
+        <td>${libro.autor}</td>
+
+        <td>${libro.categoria}</td>
+
+        <td>
+
+          <span class="${
+            libro.estado === 'Disponible'
+            ? 'estado-disponible'
+            : 'estado-prestado'
+          }">
+
+            ${
+              libro.estado === 'Disponible'
+              ? '📗 Disponible'
+              : '📕 Prestado'
+            }
+
+          </span>
+
+        </td>
+
+        <td>
+
+          <select
+            class="estado-libro"
+            onchange="cambiarCondicion(${i}, this.value)"
+          >
+
+            <option ${
+              libro.condicion == 'Nuevo'
+              ? 'selected'
+              : ''
+            }>Nuevo</option>
+
+            <option ${
+              libro.condicion == 'Usado'
+              ? 'selected'
+              : ''
+            }>Usado</option>
+
+            <option ${
+              libro.condicion == 'Dañado'
+              ? 'selected'
+              : ''
+            }>Dañado</option>
+
+          </select>
+
+        </td>
+
+        <td>${libro.persona || '-'}</td>
+
+        <td>${libro.curso || '-'}</td>
+
+        <td>
+
+          ${
+            libro.estado === 'Disponible'
+
+            ?
+
+            `<button onclick="prestar(${i})">
+              Prestar
+            </button>`
+
+            :
+
+            `<button onclick="devolver(${i})">
+              Devolver
+            </button>`
+          }
+
+        </td>
+
+        <td>
+
+          <button onclick="eliminarLibro(${i})">
+            Borrar
+          </button>
+
+        </td>
+
+      </tr>
+
+      `;
+    }
+  });
+
+  document.getElementById('tablaLibros')
+  .innerHTML = html;
+
+  let historialHTML = '';
+
+  historial.slice().reverse().forEach(item => {
+
+    historialHTML += `
+
+    <tr>
+
+      <td>${item.libro}</td>
+
+      <td>${item.persona}</td>
+
+      <td>${item.curso}</td>
+
+      <td>${item.estado}</td>
+
+      <td>${item.fecha}</td>
+
+    </tr>
+
+    `;
+  });
+
+  document.getElementById('tablaHistorial')
+  .innerHTML = historialHTML;
+}
+
+function prestar(i){
+
+  let nombre =
+  prompt('¿Quién se lleva el libro?');
+
+  if(!nombre) return;
+
+  let curso =
+  prompt('¿Qué curso es?');
+
+  if(!curso) return;
+
+  libros[i].estado = 'Prestado';
+
+  libros[i].persona = nombre;
+
+  libros[i].curso = curso;
+
+  historial.push({
+
+    libro: libros[i].titulo,
+
+    persona: nombre,
+
+    curso: curso,
+
+    estado: 'Prestado',
+
+    fecha: new Date().toLocaleString()
+
+  });
+
+  guardarDatos();
+
+  renderizar();
+}
+
+function devolver(i){
+
+  historial.push({
+
+    libro: libros[i].titulo,
+
+    persona: libros[i].persona,
+
+    curso: libros[i].curso,
+
+    estado: 'Devuelto',
+
+    fecha: new Date().toLocaleString()
+
+  });
+
+  libros[i].estado = 'Disponible';
+
+  libros[i].persona = '';
+
+  libros[i].curso = '';
+
+  guardarDatos();
+
+  renderizar();
+}
+
+function agregarLibro(){
+
+  let titulo =
+  document.getElementById('nuevoTitulo').value;
+
+  let autor =
+  document.getElementById('nuevoAutor').value;
+
+  let categoria =
+  document.getElementById('nuevaCategoria').value;
+
+  if(!titulo || !autor){
+
+    alert('Completa todos los campos');
+
+    return;
+  }
+
+  libros.push({
+
+    titulo: titulo,
+
+    autor: autor,
+
+    categoria: categoria,
+
+    estado: 'Disponible',
+
+    condicion: 'Nuevo',
+
+    persona: '',
+
+    curso: ''
+
+  });
+
+  document.getElementById('nuevoTitulo').value = '';
+
+  document.getElementById('nuevoAutor').value = '';
+
+  guardarDatos();
+
+  renderizar();
+}
+
+function eliminarLibro(i){
+
+  if(confirm('¿Seguro que deseas borrar este libro?')){
+
+    libros.splice(i, 1);
+
+    guardarDatos();
+
+    renderizar();
+  }
+}
+
+function borrarHistorial(){
+
+  if(confirm('¿Seguro que deseas borrar el historial?')){
+
+    historial = [];
+
+    guardarDatos();
+
+    renderizar();
+  }
+}
+
+guardarDatos();
+
+renderizar();
+
+</script>
+
+</body>
+</html>
